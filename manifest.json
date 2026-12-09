@@ -1,0 +1,32 @@
+{
+ "name": "הגיגים בטיחות",
+ "short_name": "הגיגים בטיחות",
+ "id": "/",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "dir": "rtl",
+ "lang": "he",
+ "background_color": "#8E1F1F",
+ "theme_color": "#8E1F1F",
+ "description": "ניהול בטיחות באתר – הגיגים יזום ובניה",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
