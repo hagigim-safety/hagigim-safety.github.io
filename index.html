@@ -89,6 +89,7 @@ function sigPad(id){setTimeout(()=>{const c=document.getElementById(id);if(!c)re
 const sigData=id=>{const c=document.getElementById(id);return c&&c._has?c.toDataURL('image/png'):null};
 async function pics(input,max){const out=[];for(const f of [...(input.files||[])].slice(0,max||4)){out.push(await new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(null);im.src=URL.createObjectURL(f)}))}return out.filter(Boolean)}
 const gSt=w=>{if(!S||!S.genDoc)return null;if(!w.genExp)return ['לא חתם','t-bad','✗'];const n=days(w.genExp);return n<0?['פג תוקף ('+fd(w.genExp)+')','t-bad','✗']:n<=30?['בתוקף עד '+fd(w.genExp)+' · נשארו '+n+' ימים','t-warn','✓']:['בתוקף עד '+fd(w.genExp),'t-ok','✓']};
+const genTextHtml=()=>{const t=S.genDoc.text;return `<div style="font-size:14.5px;line-height:1.55"><b style="font-size:16px">${esc(t.title)}</b><div class="mut">${esc(t.sub)}</div><ol style="padding-right:20px;margin:8px 0">${t.items.map(i=>`<li style="margin-bottom:6px">${esc(i).replace(/\n/g,'<br>')}</li>`).join('')}</ol><b>${esc(t.end)}</b></div>`};
 const genOk=w=>{const g=gSt(w);return !g||g[1]!=='t-bad'};
 const wOk=w=>w.ind&&w.med!==false&&w.active!==false&&genOk(w);
 const hSt=w=>{if(!w.hgtExp)return ['אין אישור','t-bad',''];const n=days(w.hgtExp);return n<0?['פג תוקף','t-bad','✗']:n<=30?['בתוקף עד '+fd(w.hgtExp)+' · נשארו '+n+' ימים','t-warn','✓']:['בתוקף עד '+fd(w.hgtExp),'t-ok','✓']};
@@ -98,7 +99,7 @@ const eqSt=e=>{const n=days(e.exp);return n===null?['אין תסקיר','t-bad']
 function missing(){const m=[];MUST.forEach(r=>{if(!col('roles').some(x=>x.r===r&&!x.end))m.push('חסר מינוי '+r+' באתר')});
  if(!col('register').some(x=>x.sec==='start'&&x.sig))m.push('חסרה הצהרת התחלת עבודות בפנקס הכללי');
  if(!col('register').some(x=>x.sec==='plan'))m.push('חסרה תוכנית בטיחות לאתר');
- if(!S.genDoc){if(admin())m.push('לא הועלה מסמך תדריך בטיחות כללי (תפריט ⋮)')}else{const gx=col('workers').filter(w=>w.active!==false&&!genOk(w)).length;if(gx)m.push(gx+' עובדים בלי תדריך בטיחות כללי בתוקף');const gs=col('workers').filter(w=>w.active!==false&&gSt(w)&&gSt(w)[1]==='t-warn').length;if(gs)m.push(gs+' תדריכים כלליים פגים בחודש הקרוב')}
+ if(S.genDoc){const gx=col('workers').filter(w=>w.active!==false&&!genOk(w)).length;if(gx)m.push(gx+' עובדים בלי תדריך בטיחות כללי בתוקף');const gs=col('workers').filter(w=>w.active!==false&&gSt(w)&&gSt(w)[1]==='t-warn').length;if(gs)m.push(gs+' תדריכים כלליים פגים בחודש הקרוב')}
  const ni=col('workers').filter(w=>w.active!==false&&!w.ind).length;if(ni)m.push(ni+' עובדים בלי תדריך כניסה');
  const hx=col('workers').filter(w=>w.active!==false&&w.hgtExp&&days(w.hgtExp)<0).length;if(hx)m.push(hx+' אישורי עבודה בגובה פגו');
  const ex=col('eq').filter(e=>e.active!==false&&eqSt(e)[1]==='t-bad').length;if(ex)m.push(ex+' פריטי ציוד בלי תסקיר בתוקף');return m}
@@ -193,7 +194,7 @@ function render(){
    const u=j.user||{};SES={token:j.token,user:u};LS.set('session',SES);render();load();if(j.first)toast('✓ הסיסמה נקבעה – מעכשיו נכנסים איתה',4000)}catch(e){$('#lerr').textContent=e.message}};return}
  $('#app').innerHTML=`<div class="bar"><button class="ib" id="back" aria-label="חזרה">→</button><b id="ttl"></b><span class="pill" id="who">${esc(SES.user.name||'')}${S&&S.admin?' · מנהל':''}</span><button class="ib" id="menu" aria-label="תפריט">⋮</button></div><div class="scr" id="v"></div>`;
  $('#back').onclick=()=>{if(stack.length>1){stack.pop();paint();scrollTo(0,0)}};
- $('#menu').onclick=()=>sheet(`<h3 style="margin:0 0 8px">${esc(SES.user.name||'')}</h3><button class="btn w gh" data-act="reload">🔄 רענון נתונים</button>${S&&S.admin?'<button class="btn w gh" style="margin-top:8px" data-act="gendoc">📄 מסמך תדריך בטיחות כללי</button>':''}<button class="btn w gh" style="margin-top:8px" data-act="chpw">🔑 שינוי סיסמה</button><button class="btn w gh" style="margin-top:8px" data-act="logout">יציאה מהמשתמש</button><div class="mut" style="margin-top:10px">גרסה ${esc(window.APP_VERSION||'')}</div>`);
+ $('#menu').onclick=()=>sheet(`<h3 style="margin:0 0 8px">${esc(SES.user.name||'')}</h3><button class="btn w gh" data-act="reload">🔄 רענון נתונים</button><button class="btn w gh" style="margin-top:8px" data-act="gendoc">📄 נוסח תדריך הבטיחות הכללי</button><button class="btn w gh" style="margin-top:8px" data-act="chpw">🔑 שינוי סיסמה</button><button class="btn w gh" style="margin-top:8px" data-act="logout">יציאה מהמשתמש</button><div class="mut" style="margin-top:10px">גרסה ${esc(window.APP_VERSION||'')}</div>`);
  if(!stack.length)stack=[['home']];if(S)paint();else $('#v').innerHTML='<div class="card mut" style="text-align:center">טוען נתונים...</div>';paintQ()}
 /* ------------------------------------------------------------ טופס עובד */
 function wForm(id){const box=$('#wform');if(id.length<5){box.innerHTML='';return}const w=col('workers').find(x=>x.id===id);
@@ -265,15 +266,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],
   const from=$('#hfrom').value,exp=$('#hexp').value;if(!from||!exp)return toast('צריך תאריך הנפקה ותוקף');if(exp<=from)return toast('התוקף חייב להיות אחרי תאריך ההנפקה');if(exp>addY(from,2))return toast('התוקף לא יכול להיות יותר משנתיים');
   if(!navigator.onLine)return toast('צריך חיבור לאינטרנט כדי להעלות את הקובץ');const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});const w=W(D.id);
   toast('מעלה את האישור...',8000);try{const r=await api('sfSave',{coll:'workers',rec:Object.assign({},w,{hgt:from,hgtFrom:from,hgtExp:exp,hgtBy:me(),hgtNote:$('#hnote').value.trim()}),files:{'אישור עבודה בגובה':[d]}});put('workers',r.rec);close();re();toast('✓ האישור נשמר – בתוקף עד '+fd(exp))}catch(e){toast('לא נשמר: '+e.message,5000)}},
- gendoc(){const g=S.genDoc;sheet(`<h3 style="margin:0 0 6px">מסמך תדריך בטיחות כללי</h3>${g?`<div class="card"><b>${esc(g.name)}</b><div class="mut">גרסה ${g.ver} · הועלה ${esc(g.at)} ע"י ${esc(g.by)}</div><a class="btn sm gh" style="text-decoration:none;display:inline-block;margin-top:8px" href="${dUrl(g.id)}" target="_blank" rel="noopener">פתיחת המסמך</a></div>`:'<div class="card mut">עדיין לא הועלה מסמך. כל עוד אין מסמך, התדריך הכללי לא נדרש באתר.</div>'}
-  <label class="l">${g?'החלפה במסמך חדש (PDF)':'העלאת המסמך (PDF)'}</label><input class="f" type="file" id="gdf" accept="application/pdf,.pdf"><div class="mut" style="margin-top:6px">החלפת המסמך לא מבטלת חתימות קיימות – כל עובד יחתום על הגרסה החדשה בחידוש השנתי שלו. המסמך יהיה פתוח לצפייה לכל מי שיש לו את הקישור, כדי שהעובדים יוכלו לקרוא אותו.</div><button class="btn w rd" data-act="gendocok" style="margin-top:10px">העלאה</button>`)},
- async gendocok(){const f=$('#gdf').files[0];if(!f)return toast('בחרו קובץ PDF');if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))return toast('הקובץ חייב להיות PDF');if(f.size>20e6)return toast('הקובץ גדול מדי');if(!navigator.onLine)return toast('צריך חיבור לאינטרנט');
-  const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});toast('מעלה...',8000);try{const r=await api('sfGenDoc',{name:f.name,data:d});S.genDoc=r.genDoc;LS.set('data',S);close();re();toast('✓ המסמך הועלה – גרסה '+r.genDoc.ver)}catch(e){toast('לא הועלה: '+e.message,5000)}},
- genbrief(){const w=W(D.id);const g=S.genDoc;sheet(`<h3 style="margin:0 0 6px">תדריך בטיחות כללי – ${esc(w.n)}</h3><div class="mut">${esc(g.name)} · גרסה ${g.ver}</div>
-  <iframe src="https://drive.google.com/file/d/${encodeURIComponent(g.id)}/preview" style="width:100%;height:55vh;border:1px solid var(--ln);border-radius:12px;margin-top:8px" allow="autoplay"></iframe>
-  <a class="btn sm gh" style="text-decoration:none;display:inline-block;margin-top:6px" href="${dUrl(g.id)}" target="_blank" rel="noopener">פתיחה במסך מלא</a>
-  <label class="l" style="margin-top:10px"><input type="checkbox" id="gread"> העובד קרא את המסמך, הוסבר לו תוכנו והוא הבין אותו</label>
-  <label class="l">חתימת העובד *</label><canvas id="gsig" class="sigc"></canvas><div class="row" style="margin-top:8px"><button class="btn sm gh" data-act="clrsig" data-c="gsig">ניקוי</button><span class="sp"></span><button class="btn rd" data-act="genok" data-id="${esc(w.id)}">חתימה – בתוקף לשנה</button></div>`);sigPad('gsig')},
+ gendoc(){sheet(`<h3 style="margin:0 0 6px">נוסח תדריך הבטיחות הכללי</h3>${genTextHtml()}`)},
+ genbrief(){const w=W(D.id);sheet(`<h3 style="margin:0 0 6px">תדריך בטיחות כללי – ${esc(w.n)}</h3><div class="mut">ת.ז. ${esc(w.id)}${w.c?' · '+esc(w.c):''} · יש לקרוא עם העובד את כל הסעיפים</div>
+  <div style="max-height:52vh;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--soft)">${genTextHtml()}</div>
+  <label class="l" style="margin-top:10px"><input type="checkbox" id="gread"> אני מאשר/ת שקראתי את תדריך הבטיחות הכללי, הוסבר לי תוכנו, הבנתי אותו ואפעל לפיו</label>
+  <label class="l">חתימת העובד *</label><canvas id="gsig" class="sigc"></canvas><div class="row" style="margin-top:8px"><button class="btn sm gh" data-act="clrsig" data-c="gsig">ניקוי</button><span class="sp"></span><button class="btn rd" data-act="genok" data-id="${esc(w.id)}">אישור וחתימה – בתוקף לשנה</button></div>`);sigPad('gsig')},
  async genok(){if(!$('#gread').checked)return toast('סמנו שהעובד קרא והבין');const sig=sigData('gsig');if(!sig)return toast('העובד צריך לחתום');if(!navigator.onLine)return toast('צריך חיבור לאינטרנט כדי לשמור את החתימה');
   toast('שומר...',8000);try{const r=await api('sfGenSign',{id:D.id,sig});put('workers',r.rec);close();re();toast('✓ נחתם – בתוקף עד '+fd(r.rec.genExp),4000)}catch(e){toast('לא נשמר: '+e.message,5000)}},
  clrsig(){const c=document.getElementById(D.c);c.getContext('2d').clearRect(0,0,c.width,c.height);c._has=false},
@@ -338,7 +335,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],
   save('entries',{date:today(),time,wid:w.id,n:w.n,ok,reason});$('#gid').value='';toast(ok?'✓ '+w.n+' – כניסה מאושרת':'⛔ '+w.n+' – '+reason,4000)}};
  if(act[a])act[a]()});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gid')document.querySelector('[data-act=gate]').click()});
-window.APP_VERSION='1.0.3';render();if(SES){load();flush()}
+window.APP_VERSION='1.0.4';render();if(SES){load();flush()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
