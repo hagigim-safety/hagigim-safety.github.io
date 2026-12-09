@@ -89,11 +89,15 @@ function sigPad(id){setTimeout(()=>{const c=document.getElementById(id);if(!c)re
 const sigData=id=>{const c=document.getElementById(id);return c&&c._has?c.toDataURL('image/png'):null};
 async function pics(input,max){const out=[];for(const f of [...(input.files||[])].slice(0,max||4)){out.push(await new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(null);im.src=URL.createObjectURL(f)}))}return out.filter(Boolean)}
 const wOk=w=>w.ind&&w.med!==false&&w.active!==false;
+const hSt=w=>{if(!w.hgtExp)return ['אין אישור','t-bad',''];const n=days(w.hgtExp);return n<0?['פג תוקף','t-bad','✗']:n<=30?['בתוקף עד '+fd(w.hgtExp)+' · נשארו '+n+' ימים','t-warn','✓']:['בתוקף עד '+fd(w.hgtExp),'t-ok','✓']};
+const addY=(d,y)=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return '';const x=new Date(+m[1]+y,m[2]-1,+m[3]);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const dUrl=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
 const eqSt=e=>{const n=days(e.exp);return n===null?['אין תסקיר','t-bad']:n<0?['פג תוקף','t-bad']:n<=7?['פג בעוד '+n+' ימים','t-warn']:['תקין','t-ok']};
 function missing(){const m=[];MUST.forEach(r=>{if(!col('roles').some(x=>x.r===r&&!x.end))m.push('חסר מינוי '+r+' באתר')});
  if(!col('register').some(x=>x.sec==='start'&&x.sig))m.push('חסרה הצהרת התחלת עבודות בפנקס הכללי');
  if(!col('register').some(x=>x.sec==='plan'))m.push('חסרה תוכנית בטיחות לאתר');
  const ni=col('workers').filter(w=>w.active!==false&&!w.ind).length;if(ni)m.push(ni+' עובדים בלי תדריך כניסה');
+ const hx=col('workers').filter(w=>w.active!==false&&w.hgtExp&&days(w.hgtExp)<0).length;if(hx)m.push(hx+' אישורי עבודה בגובה פגו');
  const ex=col('eq').filter(e=>e.active!==false&&eqSt(e)[1]==='t-bad').length;if(ex)m.push(ex+' פריטי ציוד בלי תסקיר בתוקף');return m}
 function score(){let s=100;s-=missing().length*6;s-=col('findings').filter(f=>f.st!=='done').length*3;return Math.max(0,Math.min(100,s))}
 /* ------------------------------------------------------------ מסכים */
@@ -113,12 +117,15 @@ workers(){const q=(UI.wq||'').trim();const tab=UI.wtab||'active';let L=col('work
  <div class="chips">${[['active','פעילים',col('workers').filter(w=>w.active!==false).length],['miss','חסר תדריך/אישור',col('workers').filter(w=>w.active!==false&&!wOk(w)).length],['all','כולם',col('workers').length]].map(([k,l,n])=>`<button class="chip ${tab===k?'on':''}" data-act="wtab" data-k="${k}">${l} (${n})</button>`).join('')}<button class="chip" data-go="con">קבלנים (${col('contractors').length})</button></div>
  ${L.map(w=>`<div class="card ${!wOk(w)?'bad':''}" data-go="worker" data-id="${esc(w.id)}" style="cursor:pointer"><div class="row"><div class="sp"><b>${esc(w.n)}</b>${w.active===false?' <span class="tag t-warn">לא פעיל</span>':''}<div class="mut">${esc(w.c||'')} · ${esc((w.tr||[]).join(', '))} · <span dir="ltr">${esc(w.ph||'')}</span></div></div>
  <span class="tag ${w.ind?'t-ok':'t-bad'}">${w.ind?'תדריך ✓':'אין תדריך'}</span></div>
- <div class="row" style="margin-top:6px;gap:6px"><span class="tag ${w.hgt?'t-ok':'t-warn'}">גובה ${w.hgt?'✓':'—'}</span><span class="tag ${w.med!==false?'t-ok':'t-bad'}">רפואי ${w.med!==false?'✓':'חסר'}</span><span class="mut sp" style="text-align:left">👍${(w.notes||[]).filter(n=>n.t==='+').length} 👎${(w.notes||[]).filter(n=>n.t==='-').length} 💬${(w.notes||[]).filter(n=>n.t==='c').length}</span></div></div>`).join('')||'<div class="card mut">אין עובדים</div>'}
+ <div class="row" style="margin-top:6px;gap:6px"><span class="tag ${w.hgtExp?hSt(w)[1]:'t-warn'}">גובה ${w.hgtExp?hSt(w)[2]:'—'}</span><span class="tag ${w.med!==false?'t-ok':'t-bad'}">רפואי ${w.med!==false?'✓':'חסר'}</span><span class="mut sp" style="text-align:left">👍${(w.notes||[]).filter(n=>n.t==='+').length} 👎${(w.notes||[]).filter(n=>n.t==='-').length} 💬${(w.notes||[]).filter(n=>n.t==='c').length}</span></div></div>`).join('')||'<div class="card mut">אין עובדים</div>'}
  <button class="btn w" data-go="add">+ הוספת עובד</button>`]},
 worker(id){const w=col('workers').find(x=>x.id===id);if(!w)return ['עובד','<div class="card mut">העובד לא נמצא</div>'];
  return [w.n,`<div class="card"><div class="row"><b class="sp" style="font-size:19px">${esc(w.n)}</b><button class="btn sm gh" data-act="editw" data-id="${esc(w.id)}">עריכה</button></div><div class="kv" style="margin-top:6px"><div>ת.ז./דרכון</div><div>${esc(w.id)}</div><div>טלפון</div><div dir="ltr" style="text-align:right">${esc(w.ph||'—')}</div><div>קבלן</div><div>${esc(w.c||'—')}</div><div>מקצוע</div><div>${esc((w.tr||[]).join(', ')||'—')}</div>${w.birth?`<div>תאריך לידה</div><div>${fd(w.birth)}</div>`:''}<div>סטטוס</div><div>${w.active===false?'לא פעיל':'פעיל באתר'}</div></div></div>
- ${[['ind','תדריך כניסה לאתר'],['hgt','תדריך בטיחות – עבודה בגובה']].map(([k,l])=>`<div class="card ${w[k]?'':'bad'}"><div class="row"><b class="sp">${l}</b><span class="tag ${w[k]?'t-ok':'t-bad'}">${w[k]?fd(w[k]):'לא בוצע'}</span></div>${w[k+'By']?`<div class="mut">הדריך: ${esc(w[k+'By'])}</div>`:''}
+ ${[['ind','תדריך כניסה לאתר']].map(([k,l])=>`<div class="card ${w[k]?'':'bad'}"><div class="row"><b class="sp">${l}</b><span class="tag ${w[k]?'t-ok':'t-bad'}">${w[k]?fd(w[k]):'לא בוצע'}</span></div>${w[k+'By']?`<div class="mut">הדריך: ${esc(w[k+'By'])}</div>`:''}
  <div class="row" style="margin-top:8px;gap:6px">${w[k]?`<button class="btn sm gh" data-act="pdfw" data-id="${esc(w.id)}" data-k="${k}">PDF</button>`:''}<button class="btn sm" data-act="brief" data-id="${esc(w.id)}" data-k="${k}">${w[k]?'תדריך חוזר':'ביצוע תדריך + חתימת עובד'}</button></div></div>`).join('')}
+ ${(()=>{const s=hSt(w);const f=[].concat(w['אישור עבודה בגובה']||[]);const last=f[f.length-1];return `<div class="card ${s[1]==='t-ok'||!w.hgtExp?'':'bad'}"><div class="row"><b class="sp">אישור עבודה בגובה</b><span class="tag ${w.hgtExp?s[1]:'t-warn'}">${w.hgtExp?s[0]:'לא צורף'}</span></div>
+ ${w.hgtExp?`<div class="mut">הונפק ${fd(w.hgtFrom)}${w.hgtBy?' · הוזן ע"י '+esc(w.hgtBy):''}${w.hgtNote?' · '+esc(w.hgtNote):''}</div>`:'<div class="mut">צרפו את אישור העבודה בגובה של העובד (PDF). המנהל קובע את התוקף, עד שנתיים.</div>'}
+ <div class="row" style="margin-top:8px;gap:6px">${last?`<a class="btn sm gh" style="text-decoration:none" href="${dUrl(last)}" target="_blank" rel="noopener">פתיחת האישור</a>`:''}${admin()?`<button class="btn sm" data-act="hgtup" data-id="${esc(w.id)}">${w.hgtExp?'חידוש / החלפת אישור':'צירוף אישור PDF'}</button>`:'<span class="mut">צירוף אישור – למנהל בלבד</span>'}</div></div>`})()}
  <div class="card"><div class="row"><b class="sp">אישור רפואי</b><button class="tag ${w.med!==false?'t-ok':'t-bad'}" style="border:0;cursor:pointer" data-act="med" data-id="${esc(w.id)}">${w.med!==false?'קיים':'חסר'} – שינוי</button></div></div>
  <div class="card"><b>הערות על העובד</b><div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${[['+','👍 חיובי'],['-','👎 שלילי'],['c','💬 כללי']].map(([t,l])=>`<button class="btn sm gh" data-act="note" data-id="${esc(w.id)}" data-t="${t}">${l} (${(w.notes||[]).filter(n=>n.t===t).length})</button>`).join('')}</div>
  ${(w.notes||[]).slice().reverse().map(n=>`<div class="it"><span>${n.t==='+'?'👍':n.t==='-'?'👎':'💬'}</span><span class="sp">${esc(n.txt)}<div class="mut">${esc(n.by)} · ${esc(n.at)}</div></span></div>`).join('')}</div>
@@ -201,7 +208,7 @@ function secBody(k){if(k==='roles')return tbl(['תפקיד','שם','ת.ז.','מ�
 function reportHtml(k){const W=col('workers'),T=today();
  if(k==='register'||k==='all')return ['פנקס כללי',docHtml('פנקס כללי',REG.map(([s,l])=>`<h2>${l}</h2>${secBody(s)}`).join(''))];
  if(REG.some(r=>r[0]===k))return [(REG.find(r=>r[0]===k)[1]),docHtml('פנקס כללי – '+REG.find(r=>r[0]===k)[1],secBody(k))];
- if(k==='training')return ['פנקס הדרכה',docHtml('פנקס הדרכה',tbl(['שם','ת.ז.','קבלן','תדריך כניסה','הדריך','תדריך גובה','הדריך'],W.map(w=>[w.n,w.id,w.c||'',fd(w.ind),w.indBy||'',fd(w.hgt),w.hgtBy||''])))];
+ if(k==='training')return ['פנקס הדרכה',docHtml('פנקס הדרכה',tbl(['שם','ת.ז.','קבלן','תדריך כניסה','הדריך','אישור עבודה בגובה – תוקף','הוזן ע"י'],W.map(w=>[w.n,w.id,w.c||'',fd(w.ind),w.indBy||'',w.hgtExp?fd(w.hgtExp)+(days(w.hgtExp)<0?' (פג)':''):'אין',w.hgtBy||''])))];
  if(k==='attend'){const E=col('entries').filter(e=>e.date===T);return ['דו"ח נוכחות יומי',docHtml('דו"ח נוכחות יומי – '+fd(T),tbl(['שעה','שם','ת.ז.','תוצאה','סיבה'],E.map(e=>[e.time,e.n,e.wid||'',e.ok?'נכנס':'נחסם',e.reason||''])))]}
  if(k==='equipment')return ['ציוד ותסקירים',docHtml('ציוד ותסקירים',tbl(['סוג','שם/מזהה','מיקום','תסקיר עד','מצב'],col('eq').filter(e=>e.active!==false).map(e=>[e.t,e.n,e.loc||'',fd(e.exp),eqSt(e)[0]])))];
  if(k==='findings')return ['ממצאים פתוחים',docHtml('ממצאים פתוחים',tbl(['סוג','קטגוריה','תיאור','מיקום','חומרה','אחראי','נפתח'],col('findings').filter(f=>f.st!=='done').map(f=>[f.ty,f.cat,f.d,f.loc||'',f.sev,f.resp||'',(f._by||'')+' '+(f._at||'')])))];
@@ -246,6 +253,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],
   <label class="l">חתימת העובד *</label><canvas id="bsig" class="sigc"></canvas><div class="row" style="margin-top:8px"><button class="btn sm gh" data-act="clrsig" data-c="bsig">ניקוי</button><span class="sp"></span><button class="btn rd" data-act="briefok" data-id="${esc(w.id)}" data-k="${D.k}">אישור התדריך</button></div>`);sigPad('bsig')},
  async briefok(){const sig=sigData('bsig');if(!sig)return toast('העובד צריך לחתום');const w=W(D.id);const k=D.k;const p={};p[k]=today();p[k+'By']=me();p[k+'Sig']=true;
   const f={};f[(k==='ind'?'חתימת תדריך כניסה':'חתימת תדריך גובה')]=sig;await save('workers',Object.assign({},w,p),f,'✓ התדריך נרשם עם חתימת העובד');close()},
+ hgtup(){const w=W(D.id);const t=today();sheet(`<h3 style="margin:0 0 6px">אישור עבודה בגובה – ${esc(w.n)}</h3><label class="l">קובץ האישור (PDF) *</label><input class="f" type="file" id="hf" accept="application/pdf,.pdf"><label class="l">תאריך הנפקת האישור *</label><input class="f" type="date" id="hfrom" value="${t}" max="${t}"><label class="l">תוקף עד * (לא יותר משנתיים מההנפקה)</label><input class="f" type="date" id="hexp" value="${addY(t,1)}" max="${addY(t,2)}"><label class="l">הערה (גוף מאשר, מספר תעודה)</label><input class="f" id="hnote"><button class="btn w rd" data-act="hgtok" data-id="${esc(w.id)}" style="margin-top:10px">שמירה</button>`);
+  $('#hfrom').onchange=()=>{const f=$('#hfrom').value;$('#hexp').max=addY(f,2);if($('#hexp').value>addY(f,2))$('#hexp').value=addY(f,2)}},
+ async hgtok(){const f=$('#hf').files[0];if(!f)return toast('בחרו קובץ PDF');if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))return toast('הקובץ חייב להיות PDF');if(f.size>15e6)return toast('הקובץ גדול מדי (עד 15MB)');
+  const from=$('#hfrom').value,exp=$('#hexp').value;if(!from||!exp)return toast('צריך תאריך הנפקה ותוקף');if(exp<=from)return toast('התוקף חייב להיות אחרי תאריך ההנפקה');if(exp>addY(from,2))return toast('התוקף לא יכול להיות יותר משנתיים');
+  if(!navigator.onLine)return toast('צריך חיבור לאינטרנט כדי להעלות את הקובץ');const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});const w=W(D.id);
+  toast('מעלה את האישור...',8000);try{const r=await api('sfSave',{coll:'workers',rec:Object.assign({},w,{hgt:from,hgtFrom:from,hgtExp:exp,hgtBy:me(),hgtNote:$('#hnote').value.trim()}),files:{'אישור עבודה בגובה':[d]}});put('workers',r.rec);close();re();toast('✓ האישור נשמר – בתוקף עד '+fd(exp))}catch(e){toast('לא נשמר: '+e.message,5000)}},
  clrsig(){const c=document.getElementById(D.c);c.getContext('2d').clearRect(0,0,c.width,c.height);c._has=false},
  med(){const w=W(D.id);save('workers',Object.assign({},w,{med:w.med===false}),null,'✓ עודכן')},
  activew(){const w=W(D.id);save('workers',Object.assign({},w,{active:w.active===false}),null,w.active===false?'✓ העובד חזר לפעילות':'העובד סומן כלא פעיל')},
@@ -308,7 +321,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],
   save('entries',{date:today(),time,wid:w.id,n:w.n,ok,reason});$('#gid').value='';toast(ok?'✓ '+w.n+' – כניסה מאושרת':'⛔ '+w.n+' – '+reason,4000)}};
  if(act[a])act[a]()});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gid')document.querySelector('[data-act=gate]').click()});
-window.APP_VERSION='1.0.1';render();if(SES){load();flush()}
+window.APP_VERSION='1.0.2';render();if(SES){load();flush()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
