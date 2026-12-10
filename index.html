@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>הגיגים בטיחות</title><meta name="theme-color" content="#8E1F1F"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<title>הגיגים בטיחות</title><meta name="theme-color" content="#8E1F1F"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="הגיגים בטיחות"><meta name="format-detection" content="telephone=no"><link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#EEF1F5;--ink:#13233A;--card:#fff;--mut:#66758A;--nv:#0F2A4A;--red:#C62828;--dred:#8E1F1F;--grn:#1F9D63;--yel:#F5C23A;--ln:#E3E8EF;--soft:#F3F6FA}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}html,body{margin:0;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 .bar{position:sticky;top:0;z-index:4;background:linear-gradient(120deg,var(--dred),var(--red));color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:10px}
 .bar b{flex:1;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -106,7 +106,7 @@ const hasF=(w,k)=>[].concat(w[k]||[]).length>0||(k==='תמונת עובד'&&[].c
 const missDocs=w=>DOCK.filter(([k])=>!(k==='אישור רפואי'&&w.med===false)&&!hasF(w,k)).map(x=>x[1]);
 const defects=w=>{const d=[];if(!w.ind)d.push('אין תדריך כניסה לאתר');if(S.genDoc&&!genOk(w))d.push('אין תדריך בטיחות כללי בתוקף');if(w.med===false)d.push('אין אישור רפואי');if(w.hgtExp&&days(w.hgtExp)<0)d.push('אישור עבודה בגובה פג תוקף');return d};
 async function fileData(f){if(!f)return null;if(/^image\//.test(f.type)){const r=await pics({files:[f]},1);return r[0]||null}if(f.size>15e6){toast('הקובץ גדול מדי (עד 15MB)');return null}return await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(f)})}
-const pickBtns=(act,k,id,pdf)=>`<span class="row" style="gap:6px"><label class="btn sm gh" style="cursor:pointer">📷 מצלמה<input type="file" accept="image/*" capture="environment" hidden data-act="${act}" data-k="${k}" data-id="${esc(id||'')}"></label><label class="btn sm gh" style="cursor:pointer">🖼 ${pdf?'קובץ / גלריה':'גלריה'}<input type="file" accept="image/*${pdf?',application/pdf':''}" hidden data-act="${act}" data-k="${k}" data-id="${esc(id||'')}"></label></span>`;
+const pickBtns=(act,k,id,pdf)=>`<span class="row" style="gap:6px"><label class="btn sm gh" style="cursor:pointer">📷 מצלמה<input type="file" accept="image/*" capture="environment" class="vh" data-act="${act}" data-k="${k}" data-id="${esc(id||'')}"></label><label class="btn sm gh" style="cursor:pointer">🖼 ${pdf?'קובץ / גלריה':'גלריה'}<input type="file" accept="image/*${pdf?',application/pdf':''}" class="vh" data-act="${act}" data-k="${k}" data-id="${esc(id||'')}"></label></span>`;
 function missing(){const m=[];MUST.forEach(r=>{if(!col('roles').some(x=>x.r===r&&!x.end))m.push('חסר מינוי '+r+' באתר')});
  if(!col('register').some(x=>x.sec==='start'&&x.sig))m.push('חסרה הצהרת התחלת עבודות בפנקס הכללי');
  if(!col('register').some(x=>x.sec==='plan'))m.push('חסרה תוכנית בטיחות לאתר');
@@ -201,9 +201,12 @@ function paint(){const [k,a]=stack[stack.length-1]||['home'];const [t,h]=V[k](a)
  if(k==='add')$('#wid').oninput=e=>wForm(e.target.value.trim());if(k==='workers'){const q=$('#wq');q.oninput=()=>{UI.wq=q.value;const p=q.selectionStart;paint();const n=$('#wq');n.focus();n.setSelectionRange(p,p)}}
  document.querySelectorAll('details[data-cat]').forEach(d=>d.ontoggle=()=>{UI.open=UI.open||{};UI.open[d.dataset.cat]=d.open});if(k==='audit')sigPad('asig');}
 function re(){if(!S||!SES||!$('#v'))return;const y=scrollY;paint();scrollTo(0,y)}
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function iosHint(){if(!IOS||STANDALONE)return '';return `<div class="card" style="margin-top:14px;text-align:right;font-size:14.5px"><b>📱 התקנה באייפון</b><ol style="margin:6px 0 0;padding-right:20px"><li>פותחים את הכתובת בדפדפן <b>Safari</b>.</li><li>לוחצים על כפתור השיתוף <b>⬆️</b> (ריבוע עם חץ למעלה) בתחתית המסך.</li><li>בוחרים <b>"הוספה למסך הבית"</b> ולוחצים "הוסף".</li><li>מעכשיו פותחים את האפליקציה מהאייקון במסך הבית.</li></ol></div>`}
 function render(){
  if(!SES){$('#app').innerHTML=`<div class="login"><img src="icon-192.png" alt=""><h2 style="margin:8px 0 2px">הגיגים בטיחות</h2><div class="mut">משתמש של הגיגים בטיחות בלבד. בכניסה הראשונה – הסיסמה שתקלידו (6 תווים לפחות) תהיה הסיסמה שלכם.</div>
-  <input class="f" id="lu" placeholder="שם משתמש" autocomplete="username" style="margin-top:16px"><input class="f" id="lp" type="password" placeholder="סיסמה" autocomplete="current-password" style="margin-top:8px"><button class="btn w rd" id="lgo" style="margin-top:12px">כניסה</button><div id="lerr" class="mut" style="margin-top:8px;color:var(--red)"></div></div>`;
+  <input class="f" id="lu" placeholder="שם משתמש" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:16px"><input class="f" id="lp" type="password" placeholder="סיסמה" autocomplete="current-password" style="margin-top:8px"><button class="btn w rd" id="lgo" style="margin-top:12px">כניסה</button><div id="lerr" class="mut" style="margin-top:8px;color:var(--red)"></div>${iosHint()}</div>`;
   $('#lgo').onclick=async()=>{$('#lerr').textContent='';try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'login',username:$('#lu').value.trim(),password:$('#lp').value})});const j=await r.json();if(!j.ok)throw new Error(j.error||'שם משתמש או סיסמה שגויים');
    const u=j.user||{};SES={token:j.token,user:u};LS.set('session',SES);render();load();if(j.first)toast('✓ הסיסמה נקבעה – מעכשיו נכנסים איתה',4000)}catch(e){$('#lerr').textContent=e.message}};return}
  $('#app').innerHTML=`<div class="bar"><button class="ib" id="back" aria-label="חזרה">→</button><b id="ttl"></b><span class="pill" id="who">${esc(SES.user.name||'')}${S&&S.admin?' · מנהל':''}</span><button class="ib" id="menu" aria-label="תפריט">⋮</button></div><div class="scr" id="v"></div>`;
@@ -363,7 +366,7 @@ function signSheet(k,id){const w=col('workers').find(x=>x.id===id);const l=UI.sl
   <div id="dtxt" style="max-height:48vh;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-top:6px;background:var(--soft)">${genTextHtml(k,l)}</div>
   <label class="l" style="margin-top:10px"><input type="checkbox" id="gread"> <span id="dchk">${esc(u['chk_'+k])}</span></label>
   <label class="l" id="dsl">${esc(u.sig)} *</label><canvas id="gsig" class="sigc"></canvas><div class="row" style="margin-top:8px"><button class="btn sm gh" data-act="clrsig" data-c="gsig" id="dclr">${esc(u.clear)}</button><span class="sp"></span><button class="btn rd" data-act="genok" data-id="${esc(w.id)}" id="dok">${esc(u['btn_'+k])}</button></div></div>`);sigPad('gsig')}
-window.APP_VERSION='1.0.8';render();if(SES){load();flush()}
+window.APP_VERSION='1.0.9';render();if(SES){load();flush()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
